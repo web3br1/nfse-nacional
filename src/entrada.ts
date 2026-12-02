@@ -85,6 +85,33 @@ export interface IbsCbs {
   CST: string
   /** Classificação tributária (6 dígitos, Anexo VIII). */
   cClassTrib: string
+  /** Grupo `imovel` (TCRTCInfoImovel). Obrigatório quando o cIndOp é de operação com imóvel
+   *  (020101, 020201, 020202, 020301, 020401) e o cTribNac não é um dos subitens de obra
+   *  da E0932. Sem `gLocacao` (só 99.03, que o pacote não monta). */
+  imovel?: ImovelIbsCbs
+}
+
+/** Endereço do imóvel (TCEnderImovel): sem município, que vai em `imovel.cMun`. */
+export interface EnderecoImovel {
+  CEP: string
+  xLgr: string
+  nro: string
+  xCpl?: string
+  xBairro?: string
+}
+
+/** Unidade imobiliária (TCRTCUnidadesImobiliarias): exatamente um de `cCIB` e `end`. */
+export interface UnidadeImobiliaria {
+  inscImobFisc?: string
+  cCIB?: string
+  end?: EnderecoImovel
+}
+
+export interface ImovelIbsCbs {
+  /** Município do imóvel (7 dígitos IBGE). */
+  cMun: string
+  /** 1 a 99 unidades. Obrigatório com cIndOp 020101, 020201 ou 020301 (E0938). */
+  gUnidImob?: UnidadeImobiliaria[]
 }
 
 export interface EntradaDps {

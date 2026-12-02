@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0
+
+Grupo `imovel` dentro do `IBSCBS` da restrita. **Nenhuma chamada real à Sefin foi feita** (vale o que a 0.1.0 diz).
+
+### Mudou (quebra quem monta DPS de serviço em imóvel para a restrita)
+
+- **E0932 no pacote**: com `cIndOp` de operação com imóvel (020101, 020201, 020202, 020301, 020401) e `cTribNac` fora dos subitens de obra da regra (07.02.01, 07.02.02, 07.04.01, 07.05.01, 07.05.02, 07.06.01, 07.06.02, 07.07.01, 07.08.01, 07.17.01, 07.19.01), a DPS sem `ibsCbs.imovel` volta em `motivos` nomeando a E0932. Na 0.2.0 ela saía e a Sefin a rejeitaria. Fonte: Anexo I da produção restrita de 24/11/2026, linha 615.
+- **E0938 no pacote**: com `cIndOp` 020101, 020201 ou 020301, o `imovel` sem `gUnidImob` volta em `motivos` (linha 625).
+
+### Novo
+
+- `ibsCbs.imovel?: { cMun, gUnidImob?: [{ inscImobFisc?, cCIB | end: { CEP, xLgr, nro, xCpl?, xBairro? } }] }`, montado entre `cIndOp` e `valores` (TCRTCInfoImovel, TCRTCUnidadesImobiliarias, TCEnderImovel). Sem `gLocacao` e sem `gAjusteBCLocImoveis`, que só valem no 99.03 (E0936, E0937, E0939): chegam em `motivos` como campo fora da lista.
+- A E0931 (grupo proibido nos subitens de obra) não é aplicada: no Anexo I a regra diz "pertencer" e a mensagem diz "não pertencer". O pacote não recusa o que a Sefin pode aceitar.
+- Cerca: `test/dps.test.ts`, bloco "grupo imovel (E0932, E0938)", com XSD.
+
 ## 0.2.0
 
 O perfil `producao-restrita` acompanha o XSD da produção restrita de 24/11/2026. **Nenhuma chamada real à Sefin foi feita** (vale o que a 0.1.0 diz).

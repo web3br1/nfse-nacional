@@ -415,6 +415,48 @@ describe('indDest e grupo IBSCBS (XSD PRODREST-v1.01-20261124)', () => {
     expect(naRestrita({ ibsCbs: { ...IBS, cIndOp: '20201' } })).toEqual({ ok: false, motivos: [expect.stringContaining('ibsCbs.cIndOp')] })
   })
 
+  describe('grupo imovel (E0932, E0938)', () => {
+    // Manutenção de piscina: cTribNac 071002 (fora dos subitens de obra da E0932) com cIndOp 020201.
+    const servPiscina = { ...entradaBase.serv, cTribNac: '071002' }
+    const END = { CEP: '01310100', xLgr: 'Avenida Paulista', nro: '1000', xBairro: 'Bela Vista' }
+    const comImovel = (imovel: unknown) => naRestrita({ serv: servPiscina, ibsCbs: { ...IBS, imovel } as any }) as any
+
+    it('cTribNac 071002 com cIndOp 020201 sem o grupo imovel: recusado nomeando a E0932', () => {
+      expect(naRestrita({ serv: servPiscina, ibsCbs: IBS })).toEqual({ ok: false, motivos: [expect.stringContaining('E0932')] })
+    })
+
+    it('subitem de obra (070201) com cIndOp 020201 não pede o grupo', () => {
+      expect((naRestrita({ ibsCbs: IBS }) as any).ok).toBe(true)
+    })
+
+    it('imovel com cMun e uma unidade com endereço: vai depois do cIndOp e antes de valores, e valida no XSD', async () => {
+      const r = comImovel({ cMun: '3550308', gUnidImob: [{ end: END }] })
+      expect(r.ok).toBe(true)
+      expect(r.xml).toContain(
+        '<IBSCBS><cIndOp>020201</cIndOp><imovel><cMun>3550308</cMun><gUnidImob><end><CEP>01310100</CEP><xLgr>Avenida Paulista</xLgr><nro>1000</nro><xBairro>Bela Vista</xBairro></end></gUnidImob></imovel><valores>',
+      )
+      await validaEControle(r.xml, RESTRITA)
+    })
+
+    it('unidade com cCIB e inscrição imobiliária valida no XSD', async () => {
+      const r = comImovel({ cMun: '3550308', gUnidImob: [{ inscImobFisc: '123.456.789-0', cCIB: 'ABC1234X' }] })
+      expect(r.xml).toContain('<gUnidImob><inscImobFisc>123.456.789-0</inscImobFisc><cCIB>ABC1234X</cCIB></gUnidImob>')
+      await validaEControle(r.xml, RESTRITA)
+    })
+
+    it('imovel sem gUnidImob com cIndOp 020201: recusado nomeando a E0938', () => {
+      expect(comImovel({ cMun: '3550308' })).toEqual({ ok: false, motivos: [expect.stringContaining('E0938')] })
+    })
+
+    it('unidade com cCIB e end, ou com nenhum, é recusada; campo fora da lista também', () => {
+      expect(comImovel({ cMun: '3550308', gUnidImob: [{ cCIB: 'ABC1234X', end: END }] })).toEqual({ ok: false, motivos: [expect.stringContaining('exatamente um de cCIB ou end')] })
+      expect(comImovel({ cMun: '3550308', gUnidImob: [{}] })).toEqual({ ok: false, motivos: [expect.stringContaining('exatamente um de cCIB ou end')] })
+      expect(comImovel({ cMun: '3550308', gLocacao: {}, gUnidImob: [{ end: END }] })).toEqual({ ok: false, motivos: [expect.stringContaining('ibsCbs.imovel.gLocacao')] })
+      expect(comImovel({ cMun: '355030', gUnidImob: [{ end: END }] })).toEqual({ ok: false, motivos: [expect.stringContaining('ibsCbs.imovel.cMun')] })
+      expect(comImovel({ cMun: '3550308', gUnidImob: [] })).toEqual({ ok: false, motivos: [expect.stringContaining('1 a 99')] })
+    })
+  })
+
   it('controle negativo: a DPS da restrita sem o indDest não valida no XSD', async () => {
     const r = naRestrita({ ibsCbs: IBS }) as any
     const sem = r.xml.replace('<indDest>0</indDest>', '')

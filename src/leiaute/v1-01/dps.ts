@@ -1,7 +1,7 @@
 // DPS v1.01 → XML, na ordem do XSD. Sem dependência de XML.
 // Ordem dos elementos: Luminaris@519676ab TRANSCRICAO-…-2026-10-13.md:20-82 como atalho; vale a do XSD.
 // regra: xsd/COMPARACAO.md · cerca: test/dps.test.ts
-import type { Ambiente, EntradaDps, EnderecoNacional, Obra } from '../../entrada.js'
+import type { Ambiente, EntradaDps, EnderecoImovel, EnderecoNacional, ImovelIbsCbs, Obra, UnidadeImobiliaria } from '../../entrada.js'
 import { idDps } from '../../id.js'
 import { VERSAO_PACOTE } from '../../versao.js'
 
@@ -71,6 +71,76 @@ function obra(v: Validacao, campo: string, o: Obra): string {
     escolha = `<end>${el('CEP', cep)}${el('xLgr', xLgr)}${el('nro', nro)}${el('xCpl', xCpl)}${el('xBairro', xBairro)}</end>`
   }
   return `<obra>${el('inscImobFisc', insc)}${escolha}</obra>`
+}
+
+// Anexo I PR 20261124, E0932 (linha 615 da planilha): cIndOp de operação com imóvel pede o grupo
+// `imovel`, salvo nos subitens de obra desta lista ("07.05,01" no original é 07.05.01).
+const CIND_OP_IMOVEL = ['020101', '020201', '020202', '020301', '020401']
+const SUBITENS_SEM_IMOVEL = ['070201', '070202', '070401', '070501', '070502', '070601', '070602', '070701', '070801', '071701', '071901']
+// E0938 (linha 625): com estes cIndOp, o gUnidImob é obrigatório.
+const CIND_OP_UNIDADE = ['020101', '020201', '020301']
+
+/** Grupo `imovel` do IBSCBS (TCRTCInfoImovel), sem gLocacao (99.03) nem gAjusteBCLocImoveis.
+ *  A E0931 (o grupo não é permitido nos subitens de obra) fica de fora: a regra e a mensagem dela
+ *  no Anexo I dizem o contrário uma da outra; o pacote não recusa o que a Sefin pode aceitar. */
+function imovelIbsCbs(
+  v: Validacao,
+  im: ImovelIbsCbs | undefined | null,
+  cIndOp: string | undefined,
+  cTribNac: string | undefined,
+): string {
+  const exigeImovel = cIndOp !== undefined && CIND_OP_IMOVEL.includes(cIndOp) && cTribNac !== undefined && !SUBITENS_SEM_IMOVEL.includes(cTribNac)
+  if (im === undefined || im === null) {
+    if (exigeImovel) v.falha('ibsCbs.imovel', `obrigatório com cIndOp ${cIndOp} e cTribNac ${cTribNac} (E0932)`)
+    return ''
+  }
+  if (typeof im !== 'object') {
+    v.falha('ibsCbs.imovel', 'deve ser objeto')
+    return ''
+  }
+  for (const k of Object.keys(im)) {
+    if (!['cMun', 'gUnidImob'].includes(k)) v.falha(`ibsCbs.imovel.${k}`, 'o pacote monta só cMun e gUnidImob do grupo imovel')
+  }
+  const cMun = v.padrao('ibsCbs.imovel.cMun', im.cMun, /^\d{7}$/, '7 dígitos (IBGE)')
+  const unidades = im.gUnidImob
+  let gUnid = ''
+  if (unidades === undefined || unidades === null) {
+    if (cIndOp !== undefined && CIND_OP_UNIDADE.includes(cIndOp)) v.falha('ibsCbs.imovel.gUnidImob', `obrigatório com cIndOp ${cIndOp} (E0938)`)
+  } else if (!Array.isArray(unidades) || unidades.length < 1 || unidades.length > 99) {
+    v.falha('ibsCbs.imovel.gUnidImob', 'deve ser lista de 1 a 99 unidades')
+  } else {
+    gUnid = unidades.map((u, i) => unidadeImobiliaria(v, `ibsCbs.imovel.gUnidImob[${i}]`, u)).join('')
+  }
+  return `<imovel>${el('cMun', cMun)}${gUnid}</imovel>`
+}
+
+function unidadeImobiliaria(v: Validacao, campo: string, u: UnidadeImobiliaria): string {
+  if (typeof u !== 'object' || u === null) {
+    v.falha(campo, 'deve ser objeto')
+    return ''
+  }
+  for (const k of Object.keys(u)) {
+    if (!['inscImobFisc', 'cCIB', 'end'].includes(k)) v.falha(`${campo}.${k}`, 'o pacote monta só inscImobFisc, cCIB e end da unidade')
+  }
+  const insc = v.texto(`${campo}.inscImobFisc`, u.inscImobFisc, { max: 30 })
+  const temCib = u.cCIB !== undefined && u.cCIB !== null
+  const temEnd = u.end !== undefined && u.end !== null
+  if (temCib === temEnd) {
+    v.falha(campo, 'informe exatamente um de cCIB ou end')
+    return ''
+  }
+  if (temCib) return `<gUnidImob>${el('inscImobFisc', insc)}${el('cCIB', v.texto(`${campo}.cCIB`, u.cCIB, { min: 8, max: 8, obrigatorio: true }))}</gUnidImob>`
+  const e = u.end as EnderecoImovel
+  if (typeof e !== 'object') {
+    v.falha(`${campo}.end`, 'deve ser objeto')
+    return ''
+  }
+  const cep = v.padrao(`${campo}.end.CEP`, e.CEP, /^\d{8}$/, '8 dígitos')
+  const xLgr = v.texto(`${campo}.end.xLgr`, e.xLgr, { max: 255, obrigatorio: true, tsString: true })
+  const nro = v.texto(`${campo}.end.nro`, e.nro, { max: 60, obrigatorio: true, tsString: true })
+  const xCpl = v.texto(`${campo}.end.xCpl`, e.xCpl, { max: 156, tsString: true })
+  const xBairro = v.texto(`${campo}.end.xBairro`, e.xBairro, { max: 60, tsString: true })
+  return `<gUnidImob>${el('inscImobFisc', insc)}<end>${el('CEP', cep)}${el('xLgr', xLgr)}${el('nro', nro)}${el('xCpl', xCpl)}${el('xBairro', xBairro)}</end></gUnidImob>`
 }
 
 export function montarDpsV101(entrada: EntradaDps, ambiente: Ambiente): ResultadoDps {
@@ -232,7 +302,7 @@ export function montarDpsV101(entrada: EntradaDps, ambiente: Ambiente): Resultad
       if (typeof ib !== 'object') v.falha('ibsCbs', 'deve ser objeto')
       else {
         for (const k of Object.keys(ib)) {
-          if (!['cIndOp', 'CST', 'cClassTrib'].includes(k)) v.falha(`ibsCbs.${k}`, 'o pacote monta só cIndOp, CST e cClassTrib do grupo IBSCBS')
+          if (!['cIndOp', 'CST', 'cClassTrib', 'imovel'].includes(k)) v.falha(`ibsCbs.${k}`, 'o pacote monta só cIndOp, imovel, CST e cClassTrib do grupo IBSCBS')
         }
         const cIndOp = v.padrao('ibsCbs.cIndOp', ib.cIndOp, /^\d{6}$/, '6 dígitos (Anexo VII)', false)
         const cst = v.padrao('ibsCbs.CST', ib.CST, /^\d{3}$/, '3 dígitos')
@@ -240,7 +310,9 @@ export function montarDpsV101(entrada: EntradaDps, ambiente: Ambiente): Resultad
         if (cst !== undefined && cClassTrib !== undefined && cClassTrib.slice(0, 3) !== cst) {
           v.falha('ibsCbs.CST', 'deve ser os 3 primeiros dígitos do cClassTrib (E0959)')
         }
-        ibsCbs = `<IBSCBS>${el('cIndOp', cIndOp)}<valores><trib>${el('CST', cst)}${el('cClassTrib', cClassTrib)}</trib></valores></IBSCBS>`
+        const cTribNac = typeof e.serv?.cTribNac === 'string' ? e.serv.cTribNac : undefined
+        const imovel = imovelIbsCbs(v, ib.imovel as ImovelIbsCbs | undefined | null, cIndOp, cTribNac)
+        ibsCbs = `<IBSCBS>${el('cIndOp', cIndOp)}${imovel}<valores><trib>${el('CST', cst)}${el('cClassTrib', cClassTrib)}</trib></valores></IBSCBS>`
       }
     }
   }

@@ -16,6 +16,10 @@ continuam descrevendo a conferência de 08/11 sobre o pacote de 20/10:
   e `valores/trib/cClassTrib`: o cenário F1 do AquaPrime pede o grupo na nota do Simples. A exclusão
   G0-A2 (a) da linha "grupo `IBSCBS` do Simples" abaixo continua valendo para o perfil de produção,
   cujo XSD v1.01-20260209 não mudou.
+- Versão 0.3.0 (02/12/2026): o `IBSCBS` ganha o grupo `imovel` (`TCRTCInfoImovel`, `:2539`), só
+  com `cMun` e `gUnidImob` (`TCRTCUnidadesImobiliarias`, `:1330`; endereço em `TCEnderImovel`,
+  `:1270`). A manutenção de piscina (cTribNac 07.10.02) com cIndOp 020201 cai na E0932 e na E0938
+  do Anexo I: sem o grupo, a Sefin rejeita. `gLocacao` e `gAjusteBCLocImoveis` (só 99.03) ficam de fora.
 
 ## 1. Os quatro elementos que a lista do item 8 omitiu
 
