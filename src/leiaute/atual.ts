@@ -6,9 +6,9 @@ export const LEIAUTE_ATUAL = 'v1-01'
 export type VersaoLeiaute = 'v1-01'
 
 /** Conjunto de XSD em que a DPS de cada ambiente valida (G0 Q5 (a)). */
-export const XSD_DO_AMBIENTE: Readonly<Record<Ambiente, 'v1.01-20260209' | 'PRODREST-v1.01-20261020'>> = {
+export const XSD_DO_AMBIENTE: Readonly<Record<Ambiente, 'v1.01-20260209' | 'PRODREST-v1.01-20261124'>> = {
   producao: 'v1.01-20260209',
-  'producao-restrita': 'PRODREST-v1.01-20261020',
+  'producao-restrita': 'PRODREST-v1.01-20261124',
 }
 
 export function montarDps(

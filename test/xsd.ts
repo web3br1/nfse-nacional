@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { validateXML } from 'xmllint-wasm'
 
-export type ConjuntoXsd = 'v1.01-20260209' | 'PRODREST-v1.01-20261020'
+export type ConjuntoXsd = 'v1.01-20260209' | 'PRODREST-v1.01-20261124'
 export type RaizXsd = 'DPS' | 'pedRegEvento'
 
 const ARQUIVO_RAIZ: Record<RaizXsd, string> = {

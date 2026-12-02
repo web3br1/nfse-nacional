@@ -76,6 +76,44 @@ export interface Substituicao {
   xMotivo?: string
 }
 
+/** Grupo IBSCBS da DPS (TCRTCInfoIBSCBS), só no perfil `producao-restrita`: o XSD de produção
+ *  v1.01-20260209 não o tem. Só a classificação; os valores de IBS e CBS a Sefin calcula. */
+export interface IbsCbs {
+  /** Indicador da operação (6 dígitos, Anexo VII). Opcional no XSD. */
+  cIndOp?: string
+  /** Situação tributária (3 dígitos): os 3 primeiros do cClassTrib (E0959). */
+  CST: string
+  /** Classificação tributária (6 dígitos, Anexo VIII). */
+  cClassTrib: string
+  /** Grupo `imovel` (TCRTCInfoImovel). Obrigatório quando o cIndOp é de operação com imóvel
+   *  (020101, 020201, 020202, 020301, 020401) e o cTribNac não é um dos subitens de obra
+   *  da E0932. Sem `gLocacao` (só 99.03, que o pacote não monta). */
+  imovel?: ImovelIbsCbs
+}
+
+/** Endereço do imóvel (TCEnderImovel): sem município, que vai em `imovel.cMun`. */
+export interface EnderecoImovel {
+  CEP: string
+  xLgr: string
+  nro: string
+  xCpl?: string
+  xBairro?: string
+}
+
+/** Unidade imobiliária (TCRTCUnidadesImobiliarias): exatamente um de `cCIB` e `end`. */
+export interface UnidadeImobiliaria {
+  inscImobFisc?: string
+  cCIB?: string
+  end?: EnderecoImovel
+}
+
+export interface ImovelIbsCbs {
+  /** Município do imóvel (7 dígitos IBGE). */
+  cMun: string
+  /** 1 a 99 unidades. Obrigatório com cIndOp 020101, 020201 ou 020301 (E0938). */
+  gUnidImob?: UnidadeImobiliaria[]
+}
+
 export interface EntradaDps {
   /** 1 produção · 2 homologação. */
   tpAmb: 1 | 2
@@ -92,6 +130,11 @@ export interface EntradaDps {
   subst?: Substituicao
   prest: Prestador
   toma?: Tomador
+  /** Só `producao-restrita`, onde é obrigatório (XSD PRODREST-v1.01-20261124, TCInfDPS): 0 = o
+   *  destinatário é o próprio tomador. O 1 pede o grupo `dest`, que o pacote não monta. */
+  indDest?: 0
   serv: Servico
   valores: Valores
+  /** Só `producao-restrita`. */
+  ibsCbs?: IbsCbs
 }

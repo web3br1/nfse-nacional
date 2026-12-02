@@ -13,7 +13,7 @@ import { DOMParser } from '@xmldom/xmldom'
 import { assinarXml, verificarAssinatura, ALGORITMO_ASSINATURA } from '../src/assinar.js'
 import { montarDps, montarPedidoCancelamento } from '../src/leiaute/atual.js'
 import { validarNoXsd } from './xsd.js'
-import { entradaBase } from './fixtures.js'
+import { entradaBase, doPerfil } from './fixtures.js'
 import { gerarCertificado } from './certificado-de-teste.js'
 
 const CHAVE = '35261012345678000190650010000000011123456780'
@@ -158,7 +158,7 @@ describe('assinarXml — o mesmo código assina a DPS e o evento', () => {
 // ---------- T1.4: casos novos do pacote (DPS e pedido de cancelamento reais, XSD, constante única) ----------
 
 const CJ_PRODUCAO = 'v1.01-20260209' as const
-const CJ_RESTRITA = 'PRODREST-v1.01-20261020' as const
+const CJ_RESTRITA = 'PRODREST-v1.01-20261124' as const
 const AMBIENTES = [
   ['producao', CJ_PRODUCAO],
   ['producao-restrita', CJ_RESTRITA],
@@ -166,7 +166,7 @@ const AMBIENTES = [
 
 // Mesmo montador da T1.2, com o tpAmb derivado do perfil (como em dps.test.ts).
 const dpsAssinavel = (ambiente: 'producao' | 'producao-restrita') => {
-  const r = montarDps({ ...entradaBase, tpAmb: ambiente === 'producao' ? 1 : 2 }, { ambiente })
+  const r = montarDps(doPerfil(entradaBase, ambiente), { ambiente })
   if (!r.ok) throw new Error(`montarDps recusou: ${r.motivos.join('; ')}`)
   return r
 }

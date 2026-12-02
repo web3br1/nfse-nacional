@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.3.1
+
+### Novo
+
+- `imovelExigido(cIndOp, cTribNac)`: a E0932 como função, para o chamador mandar `ibsCbs.imovel` exatamente quando a regra o pede, sem copiar as listas de códigos. A montagem da DPS usa a mesma função.
+
+## 0.3.0
+
+Grupo `imovel` dentro do `IBSCBS` da restrita. **Nenhuma chamada real à Sefin foi feita** (vale o que a 0.1.0 diz).
+
+### Mudou (quebra quem monta DPS de serviço em imóvel para a restrita)
+
+- **E0932 no pacote**: com `cIndOp` de operação com imóvel (020101, 020201, 020202, 020301, 020401) e `cTribNac` fora dos subitens de obra da regra (07.02.01, 07.02.02, 07.04.01, 07.05.01, 07.05.02, 07.06.01, 07.06.02, 07.07.01, 07.08.01, 07.17.01, 07.19.01), a DPS sem `ibsCbs.imovel` volta em `motivos` nomeando a E0932. Na 0.2.0 ela saía e a Sefin a rejeitaria. Fonte: Anexo I da produção restrita de 24/11/2026, linha 615.
+- **E0938 no pacote**: com `cIndOp` 020101, 020201 ou 020301, o `imovel` sem `gUnidImob` volta em `motivos` (linha 625).
+
+### Novo
+
+- `ibsCbs.imovel?: { cMun, gUnidImob?: [{ inscImobFisc?, cCIB | end: { CEP, xLgr, nro, xCpl?, xBairro? } }] }`, montado entre `cIndOp` e `valores` (TCRTCInfoImovel, TCRTCUnidadesImobiliarias, TCEnderImovel). Sem `gLocacao` e sem `gAjusteBCLocImoveis`, que só valem no 99.03 (E0936, E0937, E0939): chegam em `motivos` como campo fora da lista.
+- A E0931 (grupo proibido nos subitens de obra) não é aplicada: no Anexo I a regra diz "pertencer" e a mensagem diz "não pertencer". O pacote não recusa o que a Sefin pode aceitar.
+- Cerca: `test/dps.test.ts`, bloco "grupo imovel (E0932, E0938)", com XSD.
+
+## 0.2.0
+
+O perfil `producao-restrita` acompanha o XSD da produção restrita de 24/11/2026. **Nenhuma chamada real à Sefin foi feita** (vale o que a 0.1.0 diz).
+
+### Mudou (quebra quem monta DPS para a restrita)
+
+- **XSD da restrita**: `XSD_DO_AMBIENTE['producao-restrita']` passa a `PRODREST-v1.01-20261124` (zip `esquemas-xsd-producao-restrita-20261124.zip`, sha256 em `xsd/PRODREST-v1.01-20261124/FONTE.md`). A pasta `PRODREST-v1.01-20261020` saiu: a restrita não aceita mais aquele leiaute.
+- **`indDest` obrigatório na restrita**: a `EntradaDps` ganha `indDest?: 0`. Na restrita, sem ele a DPS volta em `motivos` nomeando `indDest`; o 1 é recusado (pede o grupo `dest`, que o pacote não monta). Na produção o campo não existe e é recusado. Sem esta versão, toda DPS da restrita cai no esquema (E1235).
+
+### Novo
+
+- **Grupo `IBSCBS` na restrita**: `ibsCbs?: { cIndOp?, CST, cClassTrib }`, montado depois de `valores` como `IBSCBS/cIndOp` e `IBSCBS/valores/trib/{CST, cClassTrib}`. O `CST` tem de ser os 3 primeiros dígitos do `cClassTrib` (E0959). Na produção o grupo é recusado (o XSD v1.01-20260209 não mudou). Os valores de IBS e CBS a Sefin calcula; o pacote não os monta.
+- Cerca: `test/dps.test.ts`, bloco "indDest e grupo IBSCBS", com controle negativo no XSD.
+
 ## 0.1.1
 
 Correção do leitor de evento. **Nenhuma chamada real à Sefin foi feita** (vale o que a 0.1.0 diz).
