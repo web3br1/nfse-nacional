@@ -80,6 +80,12 @@ const SUBITENS_SEM_IMOVEL = ['070201', '070202', '070401', '070501', '070502', '
 // E0938 (linha 625): com estes cIndOp, o gUnidImob é obrigatório.
 const CIND_OP_UNIDADE = ['020101', '020201', '020301']
 
+/** E0932: o grupo `imovel` é obrigatório nesta operação? Exportado para o chamador mandar o
+ *  grupo exatamente quando a regra o pede, sem copiar as listas. */
+export function imovelExigido(cIndOp: string | undefined | null, cTribNac: string | undefined | null): boolean {
+  return typeof cIndOp === 'string' && CIND_OP_IMOVEL.includes(cIndOp) && typeof cTribNac === 'string' && !SUBITENS_SEM_IMOVEL.includes(cTribNac)
+}
+
 /** Grupo `imovel` do IBSCBS (TCRTCInfoImovel), sem gLocacao (99.03) nem gAjusteBCLocImoveis.
  *  A E0931 (o grupo não é permitido nos subitens de obra) fica de fora: a regra e a mensagem dela
  *  no Anexo I dizem o contrário uma da outra; o pacote não recusa o que a Sefin pode aceitar. */
@@ -89,7 +95,7 @@ function imovelIbsCbs(
   cIndOp: string | undefined,
   cTribNac: string | undefined,
 ): string {
-  const exigeImovel = cIndOp !== undefined && CIND_OP_IMOVEL.includes(cIndOp) && cTribNac !== undefined && !SUBITENS_SEM_IMOVEL.includes(cTribNac)
+  const exigeImovel = imovelExigido(cIndOp, cTribNac)
   if (im === undefined || im === null) {
     if (exigeImovel) v.falha('ibsCbs.imovel', `obrigatório com cIndOp ${cIndOp} e cTribNac ${cTribNac} (E0932)`)
     return ''

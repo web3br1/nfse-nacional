@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { idDps, type EntradaDps } from '../src/index.js'
+import { idDps, imovelExigido, type EntradaDps } from '../src/index.js'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import * as pacote from '../src/index.js'
@@ -427,6 +427,14 @@ describe('indDest e grupo IBSCBS (XSD PRODREST-v1.01-20261124)', () => {
 
     it('subitem de obra (070201) com cIndOp 020201 não pede o grupo', () => {
       expect((naRestrita({ ibsCbs: IBS }) as any).ok).toBe(true)
+    })
+
+    it('imovelExigido responde a E0932 pelos dois códigos', () => {
+      expect(imovelExigido('020201', '071002')).toBe(true)
+      expect(imovelExigido('020401', '140101')).toBe(true)
+      expect(imovelExigido('020201', '070201')).toBe(false)
+      expect(imovelExigido('030101', '071002')).toBe(false)
+      expect(imovelExigido(undefined, '071002')).toBe(false)
     })
 
     it('imovel com cMun e uma unidade com endereço: vai depois do cIndOp e antes de valores, e valida no XSD', async () => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+### Novo
+
+- `imovelExigido(cIndOp, cTribNac)`: a E0932 como função, para o chamador mandar `ibsCbs.imovel` exatamente quando a regra o pede, sem copiar as listas de códigos. A montagem da DPS usa a mesma função.
+
 ## 0.3.0
 
 Grupo `imovel` dentro do `IBSCBS` da restrita. **Nenhuma chamada real à Sefin foi feita** (vale o que a 0.1.0 diz).
