@@ -215,6 +215,36 @@ export function montarDpsV101(entrada: EntradaDps, ambiente: Ambiente): Resultad
     valores = `<valores><vServPrest>${el('vServ', vServ)}</vServPrest>${ded}<trib>${tribMun}${tribFed}${totTrib}</trib></valores>`
   }
 
+  // indDest e IBSCBS: só no XSD da restrita (PRODREST-v1.01-20261124). Na restrita o indDest é
+  // obrigatório; o 1 pede o grupo dest, que o pacote não monta. Na produção, os dois não existem.
+  let indDest = ''
+  let ibsCbs = ''
+  const temIndDest = e.indDest !== undefined && e.indDest !== null
+  const ib = e.ibsCbs as unknown as Record<string, unknown> | undefined | null
+  if (!restrita) {
+    if (temIndDest) v.falha('indDest', 'não existe no XSD de produção v1.01-20260209')
+    if (ib !== undefined && ib !== null) v.falha('ibsCbs', 'o grupo IBSCBS não existe no XSD de produção v1.01-20260209')
+  } else {
+    if (!temIndDest) v.falha('indDest', 'obrigatório na produção restrita (TCInfDPS): 0 quando o destinatário é o próprio tomador')
+    else if (String(e.indDest) === '1') v.falha('indDest', 'o 1 pede o grupo dest, que o pacote não monta: informe 0 (o destinatário é o tomador)')
+    else indDest = el('indDest', v.enumeracao('indDest', e.indDest, [0]))
+    if (ib !== undefined && ib !== null) {
+      if (typeof ib !== 'object') v.falha('ibsCbs', 'deve ser objeto')
+      else {
+        for (const k of Object.keys(ib)) {
+          if (!['cIndOp', 'CST', 'cClassTrib'].includes(k)) v.falha(`ibsCbs.${k}`, 'o pacote monta só cIndOp, CST e cClassTrib do grupo IBSCBS')
+        }
+        const cIndOp = v.padrao('ibsCbs.cIndOp', ib.cIndOp, /^\d{6}$/, '6 dígitos (Anexo VII)', false)
+        const cst = v.padrao('ibsCbs.CST', ib.CST, /^\d{3}$/, '3 dígitos')
+        const cClassTrib = v.padrao('ibsCbs.cClassTrib', ib.cClassTrib, /^\d{6}$/, '6 dígitos (Anexo VIII)')
+        if (cst !== undefined && cClassTrib !== undefined && cClassTrib.slice(0, 3) !== cst) {
+          v.falha('ibsCbs.CST', 'deve ser os 3 primeiros dígitos do cClassTrib (E0959)')
+        }
+        ibsCbs = `<IBSCBS>${el('cIndOp', cIndOp)}<valores><trib>${el('CST', cst)}${el('cClassTrib', cClassTrib)}</trib></valores></IBSCBS>`
+      }
+    }
+  }
+
   if (v.motivos.length > 0 || prestDoc === undefined || cLocEmi === undefined) {
     return { ok: false, motivos: v.motivos.length > 0 ? v.motivos : ['entrada: inválida'] }
   }
@@ -240,6 +270,6 @@ export function montarDpsV101(entrada: EntradaDps, ambiente: Ambiente): Resultad
     `<DPS xmlns="${NS}" versao="1.01"><infDPS Id="${id}">` +
     `${el('tpAmb', tpAmb)}${el('dhEmi', dhEmi)}${el('verAplic', esc(VERSAO_PACOTE))}${el('serie', String(e.serie))}${el('nDPS', String(e.nDPS))}` +
     `${el('dCompet', dCompet)}<tpEmit>1</tpEmit>${restrita ? '<finNFSe>0</finNFSe>' : ''}${el('cLocEmi', cLocEmi)}` +
-    `${subst}${prest}${toma}${serv}${valores}</infDPS></DPS>`
+    `${subst}${prest}${toma}${indDest}${serv}${valores}${ibsCbs}</infDPS></DPS>`
   return { ok: true, xml, id }
 }

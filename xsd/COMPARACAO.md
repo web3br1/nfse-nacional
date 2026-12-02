@@ -2,6 +2,21 @@
 
 Método: carga dos dois conjuntos, árvore de `TCDPS` expandida (elemento, tipo, `minOccurs`, ordem, padrões e enumerações) e `diff` das duas árvores; a documentação embutida só para os nomes dos códigos. Fonte: `xsd/v1.01-20260209` (produção) e `xsd/PRODREST-v1.01-20261020` (restrita), baixados em 2026-11-08 com `sha256` iguais aos da T0.1 (ver `FONTE.md` de cada pasta). "Linha" é a do `.xsd` citado.
 
+## 0. Atualização de 01/12/2026 (versão 0.2.0): o XSD da restrita de 24/11
+
+A produção restrita trocou o pacote em 25/11/2026: o perfil `producao-restrita` valida agora no
+`xsd/PRODREST-v1.01-20261124` (a pasta de 20/10 saiu do pacote). Contra o de 20/10 mudaram só
+`tiposComplexos_v1.01.xsd` e `tiposSimples_v1.01.xsd`. O que isso muda nas seções abaixo, que
+continuam descrevendo a conferência de 08/11 sobre o pacote de 20/10:
+
+- `indDest` saiu de dentro de `IBSCBS` e passou a ser **obrigatório** em `TCInfDPS`, logo depois de
+  `toma` (`tiposComplexos_v1.01.xsd:845`), com os valores 0 e 1. O pacote o monta só na restrita e
+  só com 0 (o 1 pede o grupo `dest`, que o pacote não monta); na produção ele não existe e é recusado.
+- O grupo `IBSCBS` (`:872`, `minOccurs = 0`) **entra** na restrita, só com `cIndOp`, `valores/trib/CST`
+  e `valores/trib/cClassTrib`: o cenário F1 do AquaPrime pede o grupo na nota do Simples. A exclusão
+  G0-A2 (a) da linha "grupo `IBSCBS` do Simples" abaixo continua valendo para o perfil de produção,
+  cujo XSD v1.01-20260209 não mudou.
+
 ## 1. Os quatro elementos que a lista do item 8 omitiu
 
 | elemento | produção `v1.01-20260209` | restrita `PRODREST-v1.01-20261020` | efeito no pacote | fonte |

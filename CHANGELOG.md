@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+O perfil `producao-restrita` acompanha o XSD da produção restrita de 24/11/2026. **Nenhuma chamada real à Sefin foi feita** (vale o que a 0.1.0 diz).
+
+### Mudou (quebra quem monta DPS para a restrita)
+
+- **XSD da restrita**: `XSD_DO_AMBIENTE['producao-restrita']` passa a `PRODREST-v1.01-20261124` (zip `esquemas-xsd-producao-restrita-20261124.zip`, sha256 em `xsd/PRODREST-v1.01-20261124/FONTE.md`). A pasta `PRODREST-v1.01-20261020` saiu: a restrita não aceita mais aquele leiaute.
+- **`indDest` obrigatório na restrita**: a `EntradaDps` ganha `indDest?: 0`. Na restrita, sem ele a DPS volta em `motivos` nomeando `indDest`; o 1 é recusado (pede o grupo `dest`, que o pacote não monta). Na produção o campo não existe e é recusado. Sem esta versão, toda DPS da restrita cai no esquema (E1235).
+
+### Novo
+
+- **Grupo `IBSCBS` na restrita**: `ibsCbs?: { cIndOp?, CST, cClassTrib }`, montado depois de `valores` como `IBSCBS/cIndOp` e `IBSCBS/valores/trib/{CST, cClassTrib}`. O `CST` tem de ser os 3 primeiros dígitos do `cClassTrib` (E0959). Na produção o grupo é recusado (o XSD v1.01-20260209 não mudou). Os valores de IBS e CBS a Sefin calcula; o pacote não os monta.
+- Cerca: `test/dps.test.ts`, bloco "indDest e grupo IBSCBS", com controle negativo no XSD.
+
 ## 0.1.1
 
 Correção do leitor de evento. **Nenhuma chamada real à Sefin foi feita** (vale o que a 0.1.0 diz).

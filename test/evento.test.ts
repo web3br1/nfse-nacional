@@ -3,7 +3,7 @@ import { idPedidoEvento } from '../src/index.js'
 import { montarPedidoCancelamento } from '../src/leiaute/atual.js'
 import { validarNoXsd, type ConjuntoXsd } from './xsd.js'
 
-const CONJUNTOS: readonly ConjuntoXsd[] = ['v1.01-20260209', 'PRODREST-v1.01-20261020']
+const CONJUNTOS: readonly ConjuntoXsd[] = ['v1.01-20260209', 'PRODREST-v1.01-20261124']
 
 /**
  * Chave sintética (50): cLocEmi(7) + ambGer(1) + tpInsc(1) + inscrição(14) + 27 dígitos.
@@ -186,13 +186,13 @@ describe('montarPedidoCancelamento · CNPJ alfanumérico decidido por tpAmb (G0 
     const r = ok(montarPedidoCancelamento({ ...base, autor: { cnpj: CNPJ_LETRA }, chave: chaveLetra }))
     expect(r.xml).toContain(`<CNPJAutor>${CNPJ_LETRA}</CNPJAutor>`)
     expect(r.id).toBe(`PRE${chaveLetra}101101`)
-    await validaEControle(r.xml, 'PRODREST-v1.01-20261020')
+    await validaEControle(r.xml, 'PRODREST-v1.01-20261124')
     expect((await validarNoXsd(r.xml, 'v1.01-20260209', 'pedRegEvento')).valido).toBe(false)
   })
 
   it('tpAmb 2: letra só no autor, com chave numérica, também valida na restrita', async () => {
     const r = ok(montarPedidoCancelamento({ ...base, autor: { cnpj: CNPJ_LETRA } }))
-    await validaEControle(r.xml, 'PRODREST-v1.01-20261020')
+    await validaEControle(r.xml, 'PRODREST-v1.01-20261124')
   })
 
   it('tpAmb 1 recusa letra no autor e na chave, um motivo por campo', () => {
@@ -211,13 +211,13 @@ describe('montarPedidoCancelamento · CNPJ alfanumérico decidido por tpAmb (G0 
     // o XSD da restrita realmente recusa essa chave: a regra do pacote não é mais estrita que a fonte.
     const adulterado = ok(montarPedidoCancelamento(base)).xml.replaceAll(CHAVE, fora)
     expect(adulterado).not.toBe(ok(montarPedidoCancelamento(base)).xml)
-    expect((await validarNoXsd(adulterado, 'PRODREST-v1.01-20261020', 'pedRegEvento')).valido).toBe(false)
+    expect((await validarNoXsd(adulterado, 'PRODREST-v1.01-20261124', 'pedRegEvento')).valido).toBe(false)
   })
 
   it('tpAmb 2: tpInsc da chave fora de {1, 2} volta motivo, e o XSD da restrita concorda', async () => {
     const chave3 = chaveCom(CNPJ, '3')
     expect(montarPedidoCancelamento({ ...base, chave: chave3 })).toEqual({ ok: false, motivos: [expect.stringContaining('chave')] })
     const adulterado = ok(montarPedidoCancelamento(base)).xml.replaceAll(CHAVE, chave3)
-    expect((await validarNoXsd(adulterado, 'PRODREST-v1.01-20261020', 'pedRegEvento')).valido).toBe(false)
+    expect((await validarNoXsd(adulterado, 'PRODREST-v1.01-20261124', 'pedRegEvento')).valido).toBe(false)
   })
 })

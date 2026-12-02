@@ -5,7 +5,7 @@ import { CHAVE, nfseCom, eventoCom } from './xml-autorizado.js'
 import { readFileSync } from 'node:fs'
 import { validarNoXsd, type ConjuntoXsd } from './xsd.js'
 
-const CONJUNTOS: ConjuntoXsd[] = ['v1.01-20260209', 'PRODREST-v1.01-20261020']
+const CONJUNTOS: ConjuntoXsd[] = ['v1.01-20260209', 'PRODREST-v1.01-20261124']
 const NS_NFSE = 'http://www.sped.fazenda.gov.br/nfse'
 
 const recusa = { ok: false, motivo: expect.any(String) }

@@ -21,3 +21,11 @@ export const entradaBase: EntradaDps = {
     totTrib: { pTotTribSN: 4.5 },
   },
 }
+
+/** A entrada no perfil do ambiente: o tpAmb (T0.1 item 7) e, na restrita, o indDest obrigatório
+ *  (XSD PRODREST-v1.01-20261124); na produção o indDest não existe e sai da entrada. */
+export function doPerfil(e: EntradaDps, ambiente: 'producao' | 'producao-restrita'): EntradaDps {
+  const { indDest, ...resto } = e
+  if (ambiente === 'producao') return { ...resto, tpAmb: 1 }
+  return { ...resto, tpAmb: 2, indDest: indDest ?? 0 }
+}

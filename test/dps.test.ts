@@ -5,10 +5,10 @@ import { readdirSync, readFileSync } from 'node:fs'
 import * as pacote from '../src/index.js'
 import { montarDps as montarDpsPuro, XSD_DO_AMBIENTE } from '../src/leiaute/atual.js'
 import { validarNoXsd, type ConjuntoXsd } from './xsd.js'
-import { entradaBase } from './fixtures.js'
+import { entradaBase, doPerfil } from './fixtures.js'
 
-// A fixture deriva o tpAmb do perfil (producao = 1, producao-restrita = 2, T0.1 item 7); os testes de tpAmb usam montarDpsPuro.
-const montarDps: typeof montarDpsPuro = (e, o) => montarDpsPuro({ ...e, tpAmb: o.ambiente === 'producao' ? 1 : 2 }, o)
+// A fixture deriva do perfil o tpAmb (producao = 1, producao-restrita = 2, T0.1 item 7) e o indDest da restrita; os testes de tpAmb e de indDest usam montarDpsPuro.
+const montarDps: typeof montarDpsPuro = (e, o) => montarDpsPuro(doPerfil(e, o.ambiente), o)
 
 const P = { ambiente: 'producao' } as const
 const R = { ambiente: 'producao-restrita' } as const
@@ -32,7 +32,7 @@ const xmlDe = (e: EntradaDps, o: typeof P | typeof R) => {
 describe('perfis por ambiente (G0 Q5 (a))', () => {
   it.each([
     ['producao', 'v1.01-20260209'],
-    ['producao-restrita', 'PRODREST-v1.01-20261020'],
+    ['producao-restrita', 'PRODREST-v1.01-20261124'],
   ] as const)('a DPS base do perfil %s valida no XSD %s', async (ambiente, c) => {
     const r = montarDps(entradaBase, { ambiente })
     expect(r.ok).toBe(true)
@@ -42,7 +42,7 @@ describe('perfis por ambiente (G0 Q5 (a))', () => {
 
   it('a DPS do perfil de produção é recusada pelo XSD da restrita (os perfis diferem de fato)', async () => {
     const r = montarDps(entradaBase, P) as any
-    const v = await validarNoXsd(r.xml, 'PRODREST-v1.01-20261020', 'DPS')
+    const v = await validarNoXsd(r.xml, 'PRODREST-v1.01-20261124', 'DPS')
     expect(v.valido).toBe(false)
     expect(v.erros.join(' ')).toContain('finNFSe')
   })
@@ -61,7 +61,7 @@ describe('perfis por ambiente (G0 Q5 (a))', () => {
   it('CNPJ do tomador com letra: recusado no perfil de produção, válido no da restrita (G0 Q4)', async () => {
     const e = { ...entradaBase, toma: { ...entradaBase.toma, CNPJ: '12ABC34500019X', CPF: undefined } } as EntradaDps
     expect(montarDps(e, P)).toEqual({ ok: false, motivos: [expect.stringContaining('CNPJ')] })
-    await validaEControle((montarDps(e, R) as any).xml, 'PRODREST-v1.01-20261020')
+    await validaEControle((montarDps(e, R) as any).xml, 'PRODREST-v1.01-20261124')
   })
 
   it('CNPJ do prestador com letra: o Id leva a letra na restrita e a produção recusa', async () => {
@@ -69,7 +69,7 @@ describe('perfis por ambiente (G0 Q5 (a))', () => {
     expect(montarDps(e, P)).toEqual({ ok: false, motivos: [expect.stringContaining('prest.CNPJ')] })
     const r = montarDps(e, R) as any
     expect(r.id).toBe('DPS35503082' + '12ABC34500019X' + '00001' + '000000000000001')
-    await validaEControle(r.xml, 'PRODREST-v1.01-20261020')
+    await validaEControle(r.xml, 'PRODREST-v1.01-20261124')
   })
 
   it('idDps da T1.1 segue recusando letra por padrão', () => {
@@ -82,13 +82,13 @@ describe('perfis por ambiente (G0 Q5 (a))', () => {
   it('tomador sem xNome: motivo na produção, válido na restrita', async () => {
     const e = { ...entradaBase, toma: { ...entradaBase.toma, xNome: undefined } } as EntradaDps
     expect(montarDps(e, P)).toEqual({ ok: false, motivos: [expect.stringContaining('xNome')] })
-    await validaEControle((montarDps(e, R) as any).xml, 'PRODREST-v1.01-20261020')
+    await validaEControle((montarDps(e, R) as any).xml, 'PRODREST-v1.01-20261124')
   })
 
   it('DPS sem tomador valida nos dois perfis', async () => {
     const { toma: _t, ...semToma } = entradaBase
     await validaEControle(xmlDe(semToma as EntradaDps, P), 'v1.01-20260209')
-    await validaEControle(xmlDe(semToma as EntradaDps, R), 'PRODREST-v1.01-20261020')
+    await validaEControle(xmlDe(semToma as EntradaDps, R), 'PRODREST-v1.01-20261124')
   })
 })
 
@@ -115,7 +115,7 @@ describe('Id, formato e escape', () => {
     const r = montarDps(e, P) as any
     expect(r.xml).toContain('Limpeza &amp; cloro &lt;5 kg&gt; — piscina')
     await validaEControle(r.xml, 'v1.01-20260209')
-    await validaEControle(xmlDe(e, R), 'PRODREST-v1.01-20261020')
+    await validaEControle(xmlDe(e, R), 'PRODREST-v1.01-20261124')
   })
 
   it('aspas e apóstrofo escapam; caractere de controle XML volta motivo', () => {
@@ -141,7 +141,7 @@ describe('substituição', () => {
   it('leva subst com chSubstda e cMotivo, e valida', async () => {
     const r = montarDps({ ...entradaBase, subst: { chSubstda: '3'.repeat(50), cMotivo: '01', xMotivo: 'Correção do tomador' } }, R) as any
     expect(r.xml).toMatch(/<subst><chSubstda>3{50}<\/chSubstda><cMotivo>01<\/cMotivo>/)
-    await validaEControle(r.xml, 'PRODREST-v1.01-20261020')
+    await validaEControle(r.xml, 'PRODREST-v1.01-20261124')
   })
 
   it('xMotivo curto volta motivo; com 15 caracteres valida na produção', async () => {
@@ -175,7 +175,7 @@ describe('regras do item 6 da T0.1 (firmes)', () => {
   it('MEI sem regApTribSN valida nos dois perfis', async () => {
     const mei = { ...entradaBase, prest: { ...entradaBase.prest, regTrib: { opSimpNac: 2, regEspTrib: 0 } } } as EntradaDps
     await validaEControle(xmlDe(mei, P), 'v1.01-20260209')
-    await validaEControle(xmlDe(mei, R), 'PRODREST-v1.01-20261020')
+    await validaEControle(xmlDe(mei, R), 'PRODREST-v1.01-20261124')
   })
 })
 
@@ -225,7 +225,7 @@ describe('demais grupos', () => {
     expect(p).toContain('<pAliq>5.00</pAliq>')
     expect(p).toContain('<vRetCSLL>0.30</vRetCSLL>')
     await validaEControle(p, 'v1.01-20260209')
-    await validaEControle(xmlDe(e, R), 'PRODREST-v1.01-20261020')
+    await validaEControle(xmlDe(e, R), 'PRODREST-v1.01-20261124')
   })
 
   it('obra com mais de uma escolha volta motivo', () => {
@@ -235,7 +235,7 @@ describe('demais grupos', () => {
 })
 
 describe('validarNoXsd', () => {
-  it.each(['v1.01-20260209', 'PRODREST-v1.01-20261020'] as const)(
+  it.each(['v1.01-20260209', 'PRODREST-v1.01-20261124'] as const)(
     'carrega a raiz pedRegEvento em %s e recusa o vazio por elemento ausente, não por schema ilegível',
     async (c) => {
       const r = await validarNoXsd('<pedRegEvento xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01"/>', c, 'pedRegEvento')
@@ -265,14 +265,17 @@ describe('ordem de cServ difere entre os XSD (quinto ponto, fora do item 8 da T0
   })
 
   it('controle negativo: a ordem de um perfil no XSD do outro é recusada', async () => {
-    // DPS de produção + finNFSe: só a ordem de cServ a separa da válida na restrita.
-    const daProducaoComFin = xmlDe(e, P).replace('<tpEmit>1</tpEmit>', '<tpEmit>1</tpEmit><finNFSe>0</finNFSe>')
-    const naRestrita = await validarNoXsd(daProducaoComFin, 'PRODREST-v1.01-20261020', 'DPS')
+    // DPS de produção + finNFSe + indDest: só a ordem de cServ a separa da válida na restrita.
+    const daProducaoComFin = xmlDe(e, P)
+      .replace('<tpEmit>1</tpEmit>', '<tpEmit>1</tpEmit><finNFSe>0</finNFSe>')
+      .replace('<serv>', '<indDest>0</indDest><serv>')
+    const naRestrita = await validarNoXsd(daProducaoComFin, 'PRODREST-v1.01-20261124', 'DPS')
     expect(naRestrita.valido).toBe(false)
     expect(naRestrita.erros.join(' ')).toMatch(/xDescServ|cNBS/)
-    // E a da restrita sem finNFSe e com a ordem da produção valida na produção.
+    // E a da restrita sem finNFSe nem indDest e com a ordem da produção valida na produção.
     const daRestritaNaOrdemDaProducao = xmlDe(e, R)
       .replace('<finNFSe>0</finNFSe>', '')
+      .replace('<indDest>0</indDest>', '')
       .replace(/<cNBS>115021000<\/cNBS>(<xDescServ>[^<]*<\/xDescServ>)/, '$1<cNBS>115021000</cNBS>')
     expect(await validarNoXsd(daRestritaNaOrdemDaProducao, 'v1.01-20260209', 'DPS')).toEqual({ valido: true, erros: [] })
   })
@@ -289,10 +292,10 @@ describe('rodada 1', () => {
   const bruto = (e: EntradaDps, o: typeof P | typeof R) => montarDpsPuro(e, o)
 
   it('tpAmb diferente do ambiente volta motivo nomeando tpAmb, nas duas direções (T0.1 item 7)', () => {
-    expect(bruto({ ...entradaBase, tpAmb: 1 }, R)).toEqual({ ok: false, motivos: [expect.stringContaining('tpAmb')] })
+    expect(bruto({ ...entradaBase, tpAmb: 1, indDest: 0 }, R)).toEqual({ ok: false, motivos: [expect.stringContaining('tpAmb')] })
     expect(bruto({ ...entradaBase, tpAmb: 2 }, P)).toEqual({ ok: false, motivos: [expect.stringContaining('tpAmb')] })
     expect(bruto({ ...entradaBase, tpAmb: 1 }, P).ok).toBe(true)
-    expect(bruto({ ...entradaBase, tpAmb: 2 }, R).ok).toBe(true)
+    expect(bruto({ ...entradaBase, tpAmb: 2, indDest: 0 }, R).ok).toBe(true)
   })
 
   it('o perfil de produção com tpAmb 1 valida no XSD de produção', async () => {
@@ -341,7 +344,7 @@ describe('rodada 1', () => {
     expect(montarDps({ ...entradaBase, serv: { ...entradaBase.serv, xDescServ: 'ok 😀' } }, P).ok).toBe(true)
   })
 
-  it.each(['v1.01-20260209', 'PRODREST-v1.01-20261020'])('FONTE.md de %s lista o sha256 de cada .xsd e bate com o disco', (pasta) => {
+  it.each(['v1.01-20260209', 'PRODREST-v1.01-20261124'])('FONTE.md de %s lista o sha256 de cada .xsd e bate com o disco', (pasta) => {
     const dir = new URL(`../xsd/${pasta}/`, import.meta.url)
     const fonte = readFileSync(new URL('FONTE.md', dir), 'utf8')
     const xsds = readdirSync(dir).filter((n) => n.endsWith('.xsd'))
@@ -357,5 +360,66 @@ describe('rodada 1', () => {
     expect(pacote.XSD_DO_AMBIENTE.producao).toBe('v1.01-20260209')
     const t: [pacote.ResultadoDps?, pacote.EntradaDps?, pacote.Ambiente?] = []
     expect(t).toEqual([])
+  })
+})
+
+describe('indDest e grupo IBSCBS (XSD PRODREST-v1.01-20261124)', () => {
+  const RESTRITA = 'PRODREST-v1.01-20261124' as const
+  const IBS = { cIndOp: '020201', CST: '000', cClassTrib: '000001' }
+  const naRestrita = (extra: Partial<EntradaDps>) => montarDpsPuro({ ...entradaBase, tpAmb: 2, indDest: 0, ...extra } as EntradaDps, R)
+
+  it('restrita sem indDest: motivo nomeando indDest, nada montado', () => {
+    const { indDest: _i, ...sem } = { ...entradaBase, tpAmb: 2 as const, indDest: 0 as const }
+    expect(montarDpsPuro(sem as EntradaDps, R)).toEqual({ ok: false, motivos: [expect.stringContaining('indDest: obrigatório')] })
+  })
+
+  it('restrita com indDest 0: vai logo depois de toma (e antes de serv) e valida no XSD', async () => {
+    const r = naRestrita({}) as any
+    expect(r.xml).toMatch(/<\/toma><indDest>0<\/indDest><serv>/)
+    await validaEControle(r.xml, RESTRITA)
+  })
+
+  it('restrita sem tomador: indDest vem depois de prest e valida', async () => {
+    const r = naRestrita({ toma: undefined }) as any
+    expect(r.xml).toMatch(/<\/prest><indDest>0<\/indDest><serv>/)
+    await validaEControle(r.xml, RESTRITA)
+  })
+
+  it('indDest 1 é recusado: o grupo dest não é montado', () => {
+    expect(naRestrita({ indDest: 1 as any })).toEqual({ ok: false, motivos: [expect.stringContaining('dest')] })
+  })
+
+  it('produção com indDest ou ibsCbs: motivo nomeando o campo (não existe no XSD de produção)', () => {
+    expect(montarDpsPuro({ ...entradaBase, tpAmb: 1, indDest: 0 }, P)).toEqual({ ok: false, motivos: [expect.stringContaining('indDest')] })
+    expect(montarDpsPuro({ ...entradaBase, tpAmb: 1, ibsCbs: IBS }, P)).toEqual({ ok: false, motivos: [expect.stringContaining('ibsCbs')] })
+  })
+
+  it('restrita com ibsCbs: o grupo vai depois de valores, com cIndOp, CST e cClassTrib, e valida no XSD', async () => {
+    const r = naRestrita({ ibsCbs: IBS }) as any
+    expect(r.ok).toBe(true)
+    expect(r.xml).toMatch(
+      /<\/valores><IBSCBS><cIndOp>020201<\/cIndOp><valores><trib><CST>000<\/CST><cClassTrib>000001<\/cClassTrib><\/trib><\/valores><\/IBSCBS><\/infDPS>/,
+    )
+    await validaEControle(r.xml, RESTRITA)
+  })
+
+  it('ibsCbs sem cIndOp valida (opcional no XSD); sem CST ou cClassTrib é recusado nomeando o campo', async () => {
+    await validaEControle((naRestrita({ ibsCbs: { CST: '000', cClassTrib: '000001' } }) as any).xml, RESTRITA)
+    expect(naRestrita({ ibsCbs: { cIndOp: '020201', cClassTrib: '000001' } as any })).toEqual({ ok: false, motivos: [expect.stringContaining('ibsCbs.CST')] })
+    expect(naRestrita({ ibsCbs: { cIndOp: '020201', CST: '000' } as any })).toEqual({ ok: false, motivos: [expect.stringContaining('ibsCbs.cClassTrib')] })
+  })
+
+  it('CST que não é o começo do cClassTrib é recusado (E0959); campo fora da lista também', () => {
+    expect(naRestrita({ ibsCbs: { ...IBS, CST: '200' } })).toEqual({ ok: false, motivos: [expect.stringContaining('E0959')] })
+    expect(naRestrita({ ibsCbs: { ...IBS, gIBSCBS: {} } as any })).toEqual({ ok: false, motivos: [expect.stringContaining('ibsCbs.gIBSCBS')] })
+    expect(naRestrita({ ibsCbs: { ...IBS, cIndOp: '20201' } })).toEqual({ ok: false, motivos: [expect.stringContaining('ibsCbs.cIndOp')] })
+  })
+
+  it('controle negativo: a DPS da restrita sem o indDest não valida no XSD', async () => {
+    const r = naRestrita({ ibsCbs: IBS }) as any
+    const sem = r.xml.replace('<indDest>0</indDest>', '')
+    const v = await validarNoXsd(sem, RESTRITA, 'DPS')
+    expect(v.valido).toBe(false)
+    expect(v.erros.join(' ')).toContain('indDest')
   })
 })
